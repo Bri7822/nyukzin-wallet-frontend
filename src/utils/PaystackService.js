@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8082'
+const API = import.meta.env.VITE_API_URL ?? 'http://13.246.242.148:8082'
 
 /**
  * paystack.service.js
