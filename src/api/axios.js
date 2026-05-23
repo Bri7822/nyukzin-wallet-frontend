@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const BASE_URL = 'http://localhost:8082'
+const BASE_URL = 'http://13.246.242.148:8082'
 
 // ── Authenticated instance ────────────────────────────────────────────────────
 // Used for all protected API calls — attaches JWT and handles 401 globally
