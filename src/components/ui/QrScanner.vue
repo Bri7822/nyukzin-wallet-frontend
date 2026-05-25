@@ -38,12 +38,10 @@
             <!-- Overlay frame with corner marks -->
             <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div class="relative w-52 h-52">
-                <!-- Corner markers — give the scanning frame appearance -->
                 <div class="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-secondary-fixed rounded-tl-lg"></div>
                 <div class="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-secondary-fixed rounded-tr-lg"></div>
                 <div class="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-secondary-fixed rounded-bl-lg"></div>
                 <div class="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-secondary-fixed rounded-br-lg"></div>
-                <!-- Scanning line animation -->
                 <div v-if="cameraActive" class="absolute left-1 right-1 h-0.5 bg-secondary-fixed/80 rounded-full scan-line"></div>
               </div>
             </div>
@@ -70,28 +68,28 @@
 
         <!-- Bottom actions -->
         <div class="px-lg py-md space-y-sm">
-          <!-- Manual wallet ID entry fallback -->
+          <!-- Manual email entry fallback -->
           <p class="text-body-sm text-on-surface-variant font-inter text-center">
-            — or enter wallet ID manually —
+            — or enter email manually —
           </p>
           <div class="flex gap-sm">
             <input
-              v-model="manualId"
-              type="number"
-              placeholder="Wallet ID"
+              v-model="manualEmail"
+              type="email"
+              placeholder="recipient@email.com"
               class="flex-1 py-sm px-md bg-surface-container-low border border-outline-variant rounded-xl text-body-md outline-none focus:border-secondary-fixed-dim focus:ring-2 focus:ring-secondary-fixed-dim/20 transition-all"
               @keyup.enter="submitManual"
             />
             <button
               @click="submitManual"
-              :disabled="!manualId"
+              :disabled="!manualEmail"
               class="px-lg py-sm bg-primary text-on-primary font-manrope font-bold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-50"
             >
               Go
             </button>
           </div>
 
-          <!-- Upload QR image fallback for desktop -->
+          <!-- Upload QR image fallback -->
           <label class="flex items-center justify-center gap-xs py-sm text-body-sm text-on-surface-variant hover:text-secondary cursor-pointer transition-colors font-semibold">
             <span class="material-symbols-outlined text-[18px]">upload_file</span>
             Upload QR image
@@ -110,7 +108,7 @@
 
 <script setup>
 import { ref, watch, onUnmounted } from 'vue'
-import { BrowserQRCodeReader } from '@zxing/browser'
+import { BrowserQRCodeReader }     from '@zxing/browser'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -118,15 +116,14 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'scanned'])
 
-const videoEl     = ref(null)
+const videoEl      = ref(null)
 const cameraActive = ref(false)
-const cameraError = ref('')
-const manualId    = ref('')
+const cameraError  = ref('')
+const manualEmail  = ref('')
 
 let reader   = null
 let controls = null
 
-// Start/stop camera when modal opens/closes
 watch(() => props.show, async (val) => {
   if (val) {
     await startCamera()
@@ -142,14 +139,15 @@ async function startCamera() {
   try {
     reader = new BrowserQRCodeReader()
 
-    // Get available cameras and prefer the back camera on mobile
     const devices = await BrowserQRCodeReader.listVideoInputDevices()
-    const device  = devices.find(d => /back|rear|environment/i.test(d.label)) || devices[0]
 
-    if (!device) {
-      cameraError.value = 'No camera found. Please enter the wallet ID manually.'
+    if (!devices || devices.length === 0) {
+      cameraError.value = 'No camera found. Please enter the email manually.'
       return
     }
+
+    // Prefer back/rear camera on mobile
+    const device = devices.find(d => /back|rear|environment/i.test(d.label)) || devices[0]
 
     controls = await reader.decodeFromVideoDevice(
       device.deviceId,
@@ -158,15 +156,19 @@ async function startCamera() {
         if (result) {
           handleScanResult(result.getText())
         }
+        // Ignore errors — they fire constantly when no QR in frame
       }
     )
 
     cameraActive.value = true
   } catch (err) {
+    console.error('Camera error:', err)
     if (err.name === 'NotAllowedError') {
-      cameraError.value = 'Camera access denied. Please allow camera access or enter the wallet ID manually.'
+      cameraError.value = 'Camera access denied. Please allow camera access in your browser settings, or enter the email manually.'
+    } else if (err.name === 'NotFoundError') {
+      cameraError.value = 'No camera found on this device. Please enter the email manually.'
     } else {
-      cameraError.value = 'Camera unavailable. Please enter the wallet ID manually.'
+      cameraError.value = 'Camera unavailable. Please enter the email manually.'
     }
   }
 }
@@ -180,48 +182,58 @@ function stopCamera() {
 }
 
 /**
- * Handle a successful QR scan.
- * The QR code encodes: http://localhost:5173/transfer?to=5&name=Alice
- * We parse out the `to` and `name` query params and emit them.
+ * Parse the scanned QR text.
+ * Nyukzin QR format: /transfer?email=xxx@xxx.com&name=Alice
+ * Also handles legacy format: /transfer?to=5&name=Alice
  */
 function handleScanResult(text) {
   stopCamera()
 
   try {
-    // Try to parse as a full URL (our QR format)
-    const url    = new URL(text)
-    const to     = url.searchParams.get('to')
-    const name   = url.searchParams.get('name')
+    const url   = new URL(text)
+    const email = url.searchParams.get('email')
+    const name  = url.searchParams.get('name')
+    const to    = url.searchParams.get('to') // legacy wallet ID format
+
+    if (email) {
+      emit('scanned', { email, name: name || '', walletId: null })
+      emit('close')
+      return
+    }
 
     if (to) {
-      emit('scanned', { walletId: to, name: name || '' })
+      // Legacy format — emit walletId and let parent handle it
+      emit('scanned', { email: null, name: name || '', walletId: to })
       emit('close')
       return
     }
   } catch {
-    // Not a URL — maybe it's just a raw wallet ID number
+    // Not a URL — check if it's a raw email
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim())) {
+      emit('scanned', { email: text.trim(), name: '', walletId: null })
+      emit('close')
+      return
+    }
+
+    // Check if raw wallet ID number
     if (/^\d+$/.test(text.trim())) {
-      emit('scanned', { walletId: text.trim(), name: '' })
+      emit('scanned', { email: null, name: '', walletId: text.trim() })
       emit('close')
       return
     }
   }
 
-  // Unrecognised QR code
-  cameraError.value = 'Invalid QR code. Please scan a Nyukzin wallet QR or enter the ID manually.'
+  // Unrecognised QR
+  cameraError.value = 'Invalid QR code. Please scan a Nyukzin wallet QR or enter the email manually.'
   setTimeout(() => startCamera(), 1500)
 }
 
-/**
- * Upload QR image fallback — for desktop users without a camera.
- * Uses a hidden canvas to decode the image offline.
- */
 async function handleImageUpload(event) {
   const file = event.target.files?.[0]
   if (!file) return
 
   try {
-    const imageUrl = URL.createObjectURL(file)
+    const imageUrl  = URL.createObjectURL(file)
     const imgReader = new BrowserQRCodeReader()
     const result    = await imgReader.decodeFromImageUrl(imageUrl)
     URL.revokeObjectURL(imageUrl)
@@ -232,17 +244,16 @@ async function handleImageUpload(event) {
 }
 
 function submitManual() {
-  if (!manualId.value) return
-  emit('scanned', { walletId: String(manualId.value).trim(), name: '' })
+  if (!manualEmail.value) return
+  emit('scanned', { email: manualEmail.value.trim(), name: '', walletId: null })
   emit('close')
-  manualId.value = ''
+  manualEmail.value = ''
 }
 
 onUnmounted(() => stopCamera())
 </script>
 
 <style scoped>
-/* Scanning line animation — slides up and down inside the frame */
 @keyframes scanLine {
   0%   { top: 4px; }
   50%  { top: calc(100% - 4px); }
