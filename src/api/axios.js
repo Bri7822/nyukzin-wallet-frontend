@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const BASE_URL = 'https://d20lo4xu4wwlof.cloudfront.net/'
+const BASE_URL = 'https://d8bbm9lfa5l9q.cloudfront.net'
 
 // ── Authenticated instance ────────────────────────────────────────────────────
 // Used for all protected API calls — attaches JWT and handles 401 globally
