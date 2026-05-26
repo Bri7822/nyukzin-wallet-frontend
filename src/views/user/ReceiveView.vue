@@ -1,7 +1,4 @@
 <template>
-  <div class="min-h-screen bg-background flex flex-col">
-    <main class="flex-grow flex items-center justify-center px-container-padding py-xl">
-      <div class="w-full max-w-[440px]">
   <div class="max-w-[1300px] mx-auto mb-lg">
 
     <!-- Header -->
@@ -127,16 +124,13 @@
       </div>
     </div>
   </div>
-    </div>
-    </main>
-  </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { useAuthStore } from '@/stores/auth.store.js'
 
-const auth      = useAuthStore()
+const auth        = useAuthStore()
 const copiedEmail = ref(false)
 const copiedId    = ref(false)
 
@@ -145,11 +139,6 @@ const formattedWalletId = computed(() => {
   return `NX-${id.slice(0, 4)}-${id.slice(4)}`
 })
 
-/**
- * QR code encodes email-based transfer URL.
- * When scanned, the sender's Transfer page opens with email pre-filled.
- * Format: /transfer?email={email}&name={name}
- */
 const transferUrl = computed(() => {
   const base   = window.location.origin
   const params = new URLSearchParams({
