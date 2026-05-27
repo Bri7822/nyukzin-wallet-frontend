@@ -31,7 +31,7 @@
           </div>
         </div>
 
-        <!-- Email address (primary identifier) -->
+        <!-- Email address -->
         <div class="mt-xl w-full">
           <p class="font-inter text-label-caps text-on-surface-variant uppercase tracking-widest text-center mb-sm">
             Your Email Address
@@ -49,28 +49,6 @@
                 {{ copiedEmail ? 'check_circle' : 'content_copy' }}
               </span>
               {{ copiedEmail ? 'Copied!' : 'Copy' }}
-            </button>
-          </div>
-        </div>
-
-        <!-- Wallet ID (secondary) -->
-        <div class="mt-md w-full">
-          <p class="font-inter text-label-caps text-on-surface-variant uppercase tracking-widest text-center mb-sm">
-            Wallet ID
-          </p>
-          <div class="flex items-center justify-between bg-surface-container rounded-xl px-lg py-md border border-outline-variant/30">
-            <span class="font-manrope font-extrabold text-h3 text-on-surface tracking-widest">
-              {{ formattedWalletId }}
-            </span>
-            <button
-              @click="copyWalletId"
-              class="flex items-center gap-xs text-body-sm font-semibold transition-colors flex-shrink-0"
-              :class="copiedId ? 'text-on-secondary-container' : 'text-on-surface-variant hover:text-secondary'"
-            >
-              <span class="material-symbols-outlined text-[20px]">
-                {{ copiedId ? 'check_circle' : 'content_copy' }}
-              </span>
-              {{ copiedId ? 'Copied!' : 'Copy' }}
             </button>
           </div>
         </div>
@@ -132,12 +110,6 @@ import { useAuthStore } from '@/stores/auth.store.js'
 
 const auth        = useAuthStore()
 const copiedEmail = ref(false)
-const copiedId    = ref(false)
-
-const formattedWalletId = computed(() => {
-  const id = String(auth.walletId || '').padStart(8, '0')
-  return `NX-${id.slice(0, 4)}-${id.slice(4)}`
-})
 
 const transferUrl = computed(() => {
   const base   = window.location.origin
@@ -169,23 +141,8 @@ async function copyEmail() {
   setTimeout(() => { copiedEmail.value = false }, 2500)
 }
 
-async function copyWalletId() {
-  try {
-    await navigator.clipboard.writeText(String(auth.walletId))
-  } catch {
-    const el = document.createElement('input')
-    el.value = String(auth.walletId)
-    document.body.appendChild(el)
-    el.select()
-    document.execCommand('copy')
-    document.body.removeChild(el)
-  }
-  copiedId.value = true
-  setTimeout(() => { copiedId.value = false }, 2500)
-}
-
 async function shareDetails() {
-  const text = `Send money to ${auth.userName} on Nyukzin Wallet.\nEmail: ${auth.userEmail}\nWallet ID: ${auth.walletId}\n\nOpen this link: ${transferUrl.value}`
+  const text = `Send money to ${auth.userName} on Nyukzin Wallet.\nEmail: ${auth.userEmail}\n\nOpen this link: ${transferUrl.value}`
   if (navigator.share) {
     try {
       await navigator.share({ title: `Pay ${auth.userName}`, text, url: transferUrl.value })
