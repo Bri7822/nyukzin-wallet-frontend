@@ -1,5 +1,4 @@
 <template>
-
     <div class="max-w-[1300px] mx-auto">
       <div class="mb-lg">
         <h1 class="font-manrope font-extrabold text-page-header text-on-surface">All Transactions</h1>
@@ -27,6 +26,7 @@
           <option value="">All Types</option>
           <option value="SEND">Transfer</option>
           <option value="WITHDRAW">Withdrawal</option>
+          <option value="DEPOSIT">Deposit</option>
         </select>
       </div>
 
@@ -61,80 +61,93 @@
           <div v-for="tx in paginated" :key="tx.transactionId"
             class="md:grid md:grid-cols-[auto_1fr_1fr_auto_auto_auto] md:gap-md md:items-center px-lg py-md hover:bg-surface-container/50 transition-colors">
 
-            <!-- ── MOBILE LAYOUT (hidden on md+) ── -->
+            <!-- ── MOBILE LAYOUT ── -->
             <div class="md:hidden">
               <p class="font-inter text-[10px] text-on-surface-variant mb-xs">#{{ tx.transactionId }}</p>
 
+              <!-- DEPOSIT -->
+              <template v-if="tx.type === 'DEPOSIT'">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-sm">
+                    <div class="w-8 h-8 rounded-full bg-tertiary-container flex items-center justify-center flex-shrink-0">
+                      <span class="font-manrope font-bold text-[11px] text-on-tertiary-container">PS</span>
+                    </div>
+                    <span class="font-inter text-body-sm text-on-surface">Paystack</span>
+                  </div>
+                  <span :class="statusClass(tx.status)">{{ tx.status }}</span>
+                </div>
+                <div class="flex items-center justify-between mt-xs">
+                  <span class="font-inter text-body-sm text-on-surface-variant">To {{ tx.receiverName || 'Wallet' }}</span>
+                  <span class="font-manrope font-bold text-body-sm text-on-secondary-container">+{{ formatCurrency(tx.amount) }}</span>
+                </div>
+              </template>
+
               <!-- WITHDRAWAL -->
-              <template v-if="tx.type === 'WITHDRAW'">
-                <!-- Line 1: sender name ↔ "Withdrawal" -->
+              <template v-else-if="tx.type === 'WITHDRAW'">
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-sm">
                     <div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center flex-shrink-0">
-                      <span class="font-manrope font-bold text-[11px] text-on-surface-variant">{{ tx.senderName?.charAt(0).toUpperCase() }}</span>
+                      <span class="font-manrope font-bold text-[11px] text-on-surface-variant">{{ initial(tx.senderName) }}</span>
                     </div>
-                    <span class="font-inter text-body-sm text-on-surface">{{ tx.senderName || '—' }}</span>
+                    <span class="font-inter text-body-sm text-on-surface">{{ tx.senderName || 'Unknown' }}</span>
                   </div>
-                  <span class="font-inter text-body-sm text-on-surface-variant">Withdrawal</span>
+                  <span :class="statusClass(tx.status)">{{ tx.status }}</span>
                 </div>
-                <!-- Line 2: amount ↔ status badge -->
                 <div class="flex items-center justify-between mt-xs">
-                  <span class="font-manrope font-bold text-body-sm text-on-surface">{{ formatCurrency(tx.amount) }}</span>
-                  <span :class="[
-                    'text-[10px] font-bold uppercase tracking-wider px-sm py-xs rounded-full',
-                    tx.status === 'SUCCESS' ? 'bg-secondary-container text-on-secondary-container' :
-                    tx.status === 'FAILED'  ? 'bg-error-container text-error' :
-                    'bg-surface-container-high text-on-surface-variant',
-                  ]">{{ tx.status }}</span>
+                  <span class="font-inter text-body-sm text-on-surface-variant">Withdrawal</span>
+                  <span class="font-manrope font-bold text-body-sm text-error">-{{ formatCurrency(tx.amount) }}</span>
                 </div>
               </template>
 
               <!-- SEND -->
               <template v-else>
-                <!-- Line 1: sender name ↔ status badge -->
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-sm">
                     <div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center flex-shrink-0">
-                      <span class="font-manrope font-bold text-[11px] text-on-surface-variant">{{ tx.senderName?.charAt(0).toUpperCase() }}</span>
+                      <span class="font-manrope font-bold text-[11px] text-on-surface-variant">{{ initial(tx.senderName) }}</span>
                     </div>
-                    <span class="font-inter text-body-sm text-on-surface">{{ tx.senderName || '—' }}</span>
+                    <span class="font-inter text-body-sm text-on-surface">{{ tx.senderName || 'Unknown' }}</span>
                   </div>
-                  <span :class="[
-                    'text-[10px] font-bold uppercase tracking-wider px-sm py-xs rounded-full',
-                    tx.status === 'SUCCESS' ? 'bg-secondary-container text-on-secondary-container' :
-                    tx.status === 'FAILED'  ? 'bg-error-container text-error' :
-                    'bg-surface-container-high text-on-surface-variant',
-                  ]">{{ tx.status }}</span>
+                  <span :class="statusClass(tx.status)">{{ tx.status }}</span>
                 </div>
-                <!-- Line 2: receiver name ↔ amount -->
-                <div class="flex items-center justify-between mt-xs">  
-                  <span class="font-inter text-body-sm text-on-surface-variant">To {{ tx.receiverName || '—' }}</span>
+                <div class="flex items-center justify-between mt-xs">
+                  <span class="font-inter text-body-sm text-on-surface-variant">To {{ tx.receiverName || 'Unknown' }}</span>
                   <span class="font-manrope font-bold text-body-sm text-on-surface">{{ formatCurrency(tx.amount) }}</span>
                 </div>
               </template>
 
-              <!-- Date: always last -->
               <p class="font-inter text-body-sm text-on-surface-variant mt-xs">{{ formatDateTime(tx.createdAt) }}</p>
             </div>
 
-            <!-- ── DESKTOP LAYOUT (hidden on mobile, grid cols on md+) ── -->
+            <!-- ── DESKTOP LAYOUT ── -->
             <span class="hidden md:block font-inter text-body-sm text-on-surface-variant">#{{ tx.transactionId }}</span>
+
+            <!-- From -->
             <div class="hidden md:flex items-center gap-sm">
-              <div class="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center flex-shrink-0">
-                <span class="font-manrope font-bold text-[11px] text-on-surface-variant">{{ tx.senderName?.charAt(0).toUpperCase() }}</span>
+              <div :class="['w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0', tx.type === 'DEPOSIT' ? 'bg-tertiary-container' : 'bg-surface-container-high']">
+                <span :class="['font-manrope font-bold text-[11px]', tx.type === 'DEPOSIT' ? 'text-on-tertiary-container' : 'text-on-surface-variant']">
+                  {{ tx.type === 'DEPOSIT' ? 'PS' : initial(tx.senderName) }}
+                </span>
               </div>
-              <span class="font-inter text-body-sm text-on-surface truncate">{{ tx.senderName || '—' }}</span>
+              <span class="font-inter text-body-sm text-on-surface truncate">
+                {{ tx.type === 'DEPOSIT' ? 'Paystack' : (tx.senderName || 'Unknown') }}
+              </span>
             </div>
+
+            <!-- To -->
             <span class="hidden md:block font-inter text-body-sm text-on-surface-variant truncate">
-              {{ tx.receiverName || (tx.type === 'WITHDRAW' ? 'Withdrawal' : '—') }}
+              {{ tx.type === 'WITHDRAW' ? 'Withdrawal' : (tx.receiverName || 'Unknown') }}
             </span>
-            <span class="hidden md:block font-manrope font-bold text-body-sm text-on-surface">{{ formatCurrency(tx.amount) }}</span>
-            <span :class="[
-              'hidden md:inline-block text-[10px] font-bold uppercase tracking-wider px-sm py-xs rounded-full',
-              tx.status === 'SUCCESS' ? 'bg-secondary-container text-on-secondary-container' :
-              tx.status === 'FAILED'  ? 'bg-error-container text-error' :
-              'bg-surface-container-high text-on-surface-variant',
-            ]">{{ tx.status }}</span>
+
+            <!-- Amount -->
+            <span :class="['hidden md:block font-manrope font-bold text-body-sm', tx.type === 'WITHDRAW' ? 'text-error' : tx.type === 'DEPOSIT' ? 'text-on-secondary-container' : 'text-on-surface']">
+              {{ tx.type === 'WITHDRAW' ? '-' : '+' }}{{ formatCurrency(tx.amount) }}
+            </span>
+
+            <!-- Status -->
+            <span :class="['hidden md:inline-block', statusClass(tx.status)]">{{ tx.status }}</span>
+
+            <!-- Date -->
             <span class="hidden md:block font-inter text-body-sm text-on-surface-variant whitespace-nowrap">{{ formatDateTime(tx.createdAt) }}</span>
           </div>
         </div>
@@ -162,14 +175,13 @@
         </div>
       </div>
     </div>
-
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { adminApi } from '@/api/admin.api.js'
-import { formatCurrency } from '@/utils/formatCurrency.js'
-import { formatDateTime } from '@/utils/formatDate.js'
+import { adminApi }        from '@/api/admin.api.js'
+import { formatCurrency }  from '@/utils/formatCurrency.js'
+import { formatDateTime }  from '@/utils/formatDate.js'
 
 const transactions = ref([])
 const loading      = ref(false)
@@ -192,9 +204,11 @@ onMounted(async () => {
 const filtered = computed(() => {
   const q = search.value.toLowerCase()
   return transactions.value.filter(tx => {
+    const fromLabel = tx.type === 'DEPOSIT' ? 'paystack' : (tx.senderName?.toLowerCase() || '')
+    const toLabel   = tx.type === 'WITHDRAW' ? 'withdrawal' : (tx.receiverName?.toLowerCase() || '')
     const matchSearch = !q ||
-      tx.senderName?.toLowerCase().includes(q) ||
-      tx.receiverName?.toLowerCase().includes(q) ||
+      fromLabel.includes(q) ||
+      toLabel.includes(q)   ||
       String(tx.amount).includes(q) ||
       String(tx.transactionId).includes(q)
     const matchStatus = !statusFilter.value || tx.status === statusFilter.value
@@ -210,4 +224,13 @@ const visiblePages = computed(() => {
   for (let i = 1; i <= Math.min(totalPages.value, 5); i++) pages.push(i)
   return pages
 })
+
+const initial = (name) => (name || '?').charAt(0).toUpperCase()
+
+const statusClass = (status) => [
+  'text-[10px] font-bold uppercase tracking-wider px-sm py-xs rounded-full',
+  status === 'SUCCESS' ? 'bg-secondary-container text-on-secondary-container' :
+  status === 'FAILED'  ? 'bg-error-container text-error' :
+  'bg-surface-container-high text-on-surface-variant',
+]
 </script>
