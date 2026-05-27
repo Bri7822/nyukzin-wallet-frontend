@@ -2,22 +2,21 @@
   <div class="max-w-[1300px] mx-auto">
 
     <!-- Header row with Scan to Pay button -->
-    <div class="flex items-center justify-between mb-lg">
-      <div>
+    <div class="mb-lg">
+      <div class="flex items-center justify-between">
         <h1 class="font-manrope font-extrabold text-h2 text-on-surface">Send Money</h1>
-        <p class="text-body-md text-on-surface-variant font-inter mt-xs">
-          Transfer funds securely to any Nyukzin wallet instantly.
-        </p>
+        <button
+          @click="scannerOpen = true"
+          class="flex items-center gap-sm px-lg py-sm bg-secondary-container text-on-secondary-container font-manrope font-bold text-body-sm rounded-xl hover:bg-secondary-fixed-dim active:scale-[0.98] transition-all flex-shrink-0"
+        >
+          <span class="material-symbols-outlined text-[20px]">qr_code_scanner</span>
+          Scan to Pay
+        </button>
       </div>
-      <button
-        @click="scannerOpen = true"
-        class="flex items-center gap-sm px-lg py-sm bg-secondary-container text-on-secondary-container font-manrope font-bold text-body-sm rounded-xl hover:bg-secondary-fixed-dim active:scale-[0.98] transition-all flex-shrink-0"
-      >
-        <span class="material-symbols-outlined text-[20px]">qr_code_scanner</span>
-        Scan to Pay
-      </button>
+      <p class="text-body-md text-on-surface-variant font-inter mt-xs">
+        Transfer funds securely to any Nyukzin wallet instantly.
+      </p>
     </div>
-
     <!-- QR Scanner Modal -->
     <QrScanner
       :show="scannerOpen"
