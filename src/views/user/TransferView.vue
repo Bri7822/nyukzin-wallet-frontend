@@ -1,20 +1,20 @@
 <template>
   <div class="max-w-[1300px] mx-auto">
 
-    <!-- Header row with Scan to Pay button -->
+    <!-- Header row — title + Scan to Pay always on same line -->
     <div class="flex items-center justify-between mb-lg">
       <div>
         <h1 class="font-manrope font-extrabold text-h2 text-on-surface">Send Money</h1>
-        <p class="text-body-md text-on-surface-variant font-inter mt-xs">
+        <p class="text-body-md text-on-surface-variant font-inter mt-xs hidden sm:block">
           Transfer funds securely to any Nyukzin wallet instantly.
         </p>
       </div>
       <button
         @click="scannerOpen = true"
-        class="flex items-center gap-sm px-lg py-sm bg-secondary-container text-on-secondary-container font-manrope font-bold text-body-sm rounded-xl hover:bg-secondary-fixed-dim active:scale-[0.98] transition-all flex-shrink-0"
+        class="flex items-center gap-xs sm:gap-sm px-sm sm:px-lg py-sm bg-secondary-container text-on-secondary-container font-manrope font-bold text-body-sm rounded-xl hover:bg-secondary-fixed-dim active:scale-[0.98] transition-all flex-shrink-0"
       >
         <span class="material-symbols-outlined text-[20px]">qr_code_scanner</span>
-        Scan to Pay
+        <span>Scan to Pay</span>
       </button>
     </div>
 
@@ -59,7 +59,6 @@
             Recipient Email
           </label>
 
-          <!-- Search input -->
           <div class="relative">
             <div class="flex items-center bg-surface-container-low border rounded-lg overflow-hidden transition-all"
               :class="dropdownOpen ? 'border-secondary-fixed-dim ring-2 ring-secondary-fixed-dim/20' : 'border-outline-variant'">
@@ -75,12 +74,10 @@
                 @keydown.escape="dropdownOpen = false"
                 @keydown.enter.prevent="selectFirstUser"
               />
-              <!-- Clear button -->
               <button v-if="emailSearch" type="button" @click="clearEmail"
                 class="mr-md text-on-surface-variant hover:text-error transition-colors">
                 <span class="material-symbols-outlined text-[18px]">close</span>
               </button>
-              <!-- Loading spinner -->
               <span v-if="lookupLoading" class="mr-md material-symbols-outlined text-[18px] animate-spin text-secondary">refresh</span>
             </div>
 
@@ -229,14 +226,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter }  from 'vue-router'
 import { useAuthStore }         from '@/stores/auth.store.js'
 import { useWalletStore }       from '@/stores/wallet.store.js'
 import { useTransaction }       from '@/composables/useTransaction.js'
 import { formatCurrency }       from '@/utils/formatCurrency.js'
 import api                      from '@/api/axios.js'
-import BaseInput                from '@/components/ui/BaseInput.vue'
 import BaseAlert                from '@/components/ui/BaseAlert.vue'
 import QrScanner                from '@/components/ui/QrScanner.vue'
 
@@ -256,17 +252,12 @@ const selectedUser    = ref(null)
 const allUsers        = ref([])
 const lookupLoading   = ref(false)
 
-const form = ref({
-  amount: '',
-})
+const form = ref({ amount: '' })
 
-// If navigated from QR scan with ?email=xxx
 onMounted(async () => {
   await walletStore.fetchBalance()
   await walletStore.fetchHistory()
   await loadAllUsers()
-
-  // Pre-fill from QR scan query params
   if (route.query.email) {
     const found = allUsers.value.find(u => u.email === route.query.email)
     if (found) selectUser(found)
@@ -282,7 +273,6 @@ async function loadAllUsers() {
   }
 }
 
-// Filter users based on search input
 const filteredUsers = computed(() => {
   if (!emailSearch.value || emailSearch.value.length < 1) return allUsers.value.slice(0, 6)
   const q = emailSearch.value.toLowerCase()
@@ -312,17 +302,11 @@ function clearEmail() {
   dropdownOpen.value = false
 }
 
-// Called when QrScanner emits a successful scan
 async function onScanned({ email, name, walletId }) {
   scannedFrom.value = name || email || `Wallet #${walletId}`
-
   if (email) {
     const found = allUsers.value.find(u => u.email === email)
-    if (found) {
-      selectUser(found)
-      return
-    }
-    // Try lookup if not in list
+    if (found) { selectUser(found); return }
     try {
       const res = await api.get(`/wallets/lookup?email=${encodeURIComponent(email)}`)
       selectUser({ name: res.data.name, email: res.data.email })
@@ -339,7 +323,6 @@ function clearScanned() {
 }
 
 function prefillRecipient(r) {
-  // Try to find by walletId in allUsers — fallback to name only
   const found = allUsers.value.find(u => u.name === r.name)
   if (found) selectUser(found)
 }
@@ -347,45 +330,23 @@ function prefillRecipient(r) {
 const recentRecipients = computed(() => {
   const seen = new Set()
   return walletStore.transactions
-    .filter(tx =>
-      tx.type === 'SEND' &&
-      tx.senderWalletId === auth.walletId &&
-      tx.receiverWalletId !== auth.walletId
-    )
-    .filter(tx => {
-      if (seen.has(tx.receiverWalletId)) return false
-      seen.add(tx.receiverWalletId)
-      return true
-    })
+    .filter(tx => tx.type === 'SEND' && tx.senderWalletId === auth.walletId && tx.receiverWalletId !== auth.walletId)
+    .filter(tx => { if (seen.has(tx.receiverWalletId)) return false; seen.add(tx.receiverWalletId); return true })
     .slice(0, 4)
     .map(tx => ({ walletId: tx.receiverWalletId, name: tx.receiverName }))
 })
 
 async function handleTransfer() {
   fieldErrors.value = {}
-
-  if (!selectedUser.value) {
-    fieldErrors.value.receiverEmail = 'Please select a recipient'
-    return
-  }
-  if (!form.value.amount || form.value.amount <= 0) {
-    fieldErrors.value.amount = 'Amount must be greater than 0'
-    return
-  }
-
-  // Resolve wallet ID from email
+  if (!selectedUser.value) { fieldErrors.value.receiverEmail = 'Please select a recipient'; return }
+  if (!form.value.amount || form.value.amount <= 0) { fieldErrors.value.amount = 'Amount must be greater than 0'; return }
   try {
     lookupLoading.value = true
     const res = await api.get(`/wallets/lookup?email=${encodeURIComponent(selectedUser.value.email)}`)
     const receiverWalletId = res.data.walletId
-
-    const result = await transfer({
-      receiverWalletId: Number(receiverWalletId),
-      amount:           Number(form.value.amount),
-    })
-
+    const result = await transfer({ receiverWalletId: Number(receiverWalletId), amount: Number(form.value.amount) })
     if (result) {
-      form.value         = { amount: '' }
+      form.value = { amount: '' }
       selectedUser.value = null
       emailSearch.value  = ''
       scannedFrom.value  = ''
@@ -398,7 +359,6 @@ async function handleTransfer() {
   }
 }
 
-// Close dropdown on outside click
 function handleOutsideClick(e) {
   if (!e.target.closest('.relative')) dropdownOpen.value = false
 }
@@ -408,7 +368,6 @@ onMounted(() => document.addEventListener('click', handleOutsideClick))
 <style scoped>
 .alert-enter-active, .alert-leave-active { transition: all 0.2s ease; }
 .alert-enter-from, .alert-leave-to { opacity: 0; transform: translateY(-8px); }
-
 .dropdown-enter-active, .dropdown-leave-active { transition: all 0.15s ease; }
 .dropdown-enter-from, .dropdown-leave-to { opacity: 0; transform: translateY(-4px); }
 </style>

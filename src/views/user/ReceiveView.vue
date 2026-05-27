@@ -24,14 +24,12 @@
             />
             <div v-else class="w-full h-full bg-surface-container-high rounded-xl animate-pulse" />
           </div>
-
-          <!-- Scan to pay pill -->
           <div class="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-primary text-on-primary text-[11px] font-bold font-manrope uppercase tracking-wider px-md py-xs rounded-full whitespace-nowrap">
             Scan to pay
           </div>
         </div>
 
-        <!-- Email address (primary identifier) -->
+        <!-- Email address -->
         <div class="mt-xl w-full">
           <p class="font-inter text-label-caps text-on-surface-variant uppercase tracking-widest text-center mb-sm">
             Your Email Address
@@ -49,28 +47,6 @@
                 {{ copiedEmail ? 'check_circle' : 'content_copy' }}
               </span>
               {{ copiedEmail ? 'Copied!' : 'Copy' }}
-            </button>
-          </div>
-        </div>
-
-        <!-- Wallet ID (secondary) -->
-        <div class="mt-md w-full">
-          <p class="font-inter text-label-caps text-on-surface-variant uppercase tracking-widest text-center mb-sm">
-            Wallet ID
-          </p>
-          <div class="flex items-center justify-between bg-surface-container rounded-xl px-lg py-md border border-outline-variant/30">
-            <span class="font-manrope font-extrabold text-h3 text-on-surface tracking-widest">
-              {{ formattedWalletId }}
-            </span>
-            <button
-              @click="copyWalletId"
-              class="flex items-center gap-xs text-body-sm font-semibold transition-colors flex-shrink-0"
-              :class="copiedId ? 'text-on-secondary-container' : 'text-on-surface-variant hover:text-secondary'"
-            >
-              <span class="material-symbols-outlined text-[20px]">
-                {{ copiedId ? 'check_circle' : 'content_copy' }}
-              </span>
-              {{ copiedId ? 'Copied!' : 'Copy' }}
             </button>
           </div>
         </div>
@@ -132,19 +108,10 @@ import { useAuthStore } from '@/stores/auth.store.js'
 
 const auth        = useAuthStore()
 const copiedEmail = ref(false)
-const copiedId    = ref(false)
-
-const formattedWalletId = computed(() => {
-  const id = String(auth.walletId || '').padStart(8, '0')
-  return `NX-${id.slice(0, 4)}-${id.slice(4)}`
-})
 
 const transferUrl = computed(() => {
   const base   = window.location.origin
-  const params = new URLSearchParams({
-    email: auth.userEmail,
-    name:  auth.userName,
-  })
+  const params = new URLSearchParams({ email: auth.userEmail, name: auth.userName })
   return `${base}/transfer?${params.toString()}`
 })
 
@@ -169,27 +136,10 @@ async function copyEmail() {
   setTimeout(() => { copiedEmail.value = false }, 2500)
 }
 
-async function copyWalletId() {
-  try {
-    await navigator.clipboard.writeText(String(auth.walletId))
-  } catch {
-    const el = document.createElement('input')
-    el.value = String(auth.walletId)
-    document.body.appendChild(el)
-    el.select()
-    document.execCommand('copy')
-    document.body.removeChild(el)
-  }
-  copiedId.value = true
-  setTimeout(() => { copiedId.value = false }, 2500)
-}
-
 async function shareDetails() {
-  const text = `Send money to ${auth.userName} on Nyukzin Wallet.\nEmail: ${auth.userEmail}\nWallet ID: ${auth.walletId}\n\nOpen this link: ${transferUrl.value}`
+  const text = `Send money to ${auth.userName} on Nyukzin Wallet.\nEmail: ${auth.userEmail}\n\nOpen this link: ${transferUrl.value}`
   if (navigator.share) {
-    try {
-      await navigator.share({ title: `Pay ${auth.userName}`, text, url: transferUrl.value })
-    } catch { /* user cancelled */ }
+    try { await navigator.share({ title: `Pay ${auth.userName}`, text, url: transferUrl.value }) } catch {}
   } else {
     await navigator.clipboard.writeText(text)
     alert('Payment details copied to clipboard!')
@@ -197,20 +147,8 @@ async function shareDetails() {
 }
 
 const infoCards = [
-  {
-    icon:  'qr_code_scanner',
-    title: 'Scan to Transfer',
-    desc:  'The sender scans your QR code — their Transfer page opens with your email already filled in. They only need to enter the amount.',
-  },
-  {
-    icon:  'mail',
-    title: 'Send by Email',
-    desc:  'Share your email address directly. The sender can search for you by email on the Transfer page.',
-  },
-  {
-    icon:  'bolt',
-    title: 'Instant Settlement',
-    desc:  'Funds appear in your balance immediately after the sender confirms the transaction.',
-  },
+  { icon: 'qr_code_scanner', title: 'Scan to Transfer', desc: 'The sender scans your QR code — their Transfer page opens with your email already filled in. They only need to enter the amount.' },
+  { icon: 'mail', title: 'Send by Email', desc: 'Share your email address directly. The sender can search for you by email on the Transfer page.' },
+  { icon: 'bolt', title: 'Instant Settlement', desc: 'Funds appear in your balance immediately after the sender confirms the transaction.' },
 ]
 </script>
