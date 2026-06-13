@@ -1,5 +1,35 @@
-# Vue 3 + Vite
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+---
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+# Nyukzin Wallet Frontend README
+
+```md
+# Nyukzin Wallet Frontend
+
+Nyukzin Wallet Frontend is a modern web application that enables users to securely manage their digital wallets, perform transactions, and track financial activities through an intuitive interface.
+
+## Features
+
+- User Registration and Login
+- Wallet Dashboard
+- Balance Overview
+- Transaction History
+- Send and Receive Funds
+- Profile Management
+- Responsive Design
+- Real-Time Notifications
+- Secure Authentication
+- API Integration
+
+## Tech Stack
+
+- Vue.js 3
+- JavaScript
+- HTML5
+- CSS3
+- Bootstrap 5
+- Axios
+- REST API
+- Tailwind
+
+
