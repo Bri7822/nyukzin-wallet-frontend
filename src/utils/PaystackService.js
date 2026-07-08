@@ -6,7 +6,7 @@ const API = import.meta.env.VITE_API_URL ?? 'https://d8bbm9lfa5l9q.cloudfront.ne
  * paystack.service.js
  *
  * Frontend service for the Paystack payment flow.
- * All calls go to YOUR backend — the Paystack secret key never touches the browser.
+ * All calls go to backend — the Paystack secret key never touches the browser.
  */
 
 /**
